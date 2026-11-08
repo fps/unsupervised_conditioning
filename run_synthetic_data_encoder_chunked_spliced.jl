@@ -11,7 +11,7 @@ train_amp = true
 
 n_epochs = 3000
 n_warmup = 50
-n_encoder_only = 100
+n_encoder_only = 10
 
 lr_encoder_max = 5f-5
 lr_encoder_min = 1f-6

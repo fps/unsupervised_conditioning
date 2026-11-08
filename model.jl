@@ -20,12 +20,30 @@ m_encoder = Flux.Chain(
 ) |> dev
 
 
+conv(k) = Flux.Conv((3,), 16=>16, Flux.leakyrelu, dilation=2^k)
+
+skipped(m, n) = if m == 1; conv(n - m); else; Flux.Chain(Flux.SkipConnection(skipped(m-1, n), (mx, x) -> 5f-1 .* (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])), conv(n - m)); end
+
+
+channels = 8
+m_amp = Flux.Chain(
+    Flux.Conv((1, ), 4 => channels),
+    Flux.SkipConnection(Flux.Chain([Flux.Conv((3,), channels => channels, Flux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...), (mx, x) -> (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])),
+    [Flux.Conv((3,), channels => channels, Flux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...,
+    Flux.Conv((1,), channels => 1)
+) |> dev
+
+
+#=
 m_amp = Flux.Chain(
     Flux.Conv((1, ), 4 => 16),
-    Flux.SkipConnection(Flux.Chain([Flux.Conv((3,), 16 => 16, Flux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...), (mx, x) -> (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])),
-    [Flux.Conv((3,), 16 => 16, Flux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...,
+    skipped(10, 10),
+    skipped(10, 10),
     Flux.Conv((1,), 16 => 1)
 ) |> dev
+=#
+
+# m_amp = NeuralAmpModeler.Wavenet.A1.Standard(4) |> dev
 
 m_amp_offset = 48000 - size(m_amp(dev(randn(Float32, 48000, 4, 1))), 1)
 
