@@ -104,6 +104,8 @@ chunks = (
     chunks_validation[2:end]
 )
 
+chunks = map(x -> Float32.(x), chunks)
+
 chunks_dev = chunks |> dev
 
 @info "Done."

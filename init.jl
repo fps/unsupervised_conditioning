@@ -8,16 +8,16 @@ import Pkg
 Pkg.activate(".")
 
 @info "Importing packages..."
-import CUDA, cuDNN, Flux, WAV, Plots, DSP, Statistics, Random, ProgressBars, UnicodePlots, FFTW, MultivariateStats, DelimitedFiles, LinearAlgebra, FastRunningMedian
+import CUDA, cuDNN, Lux, MLUtils, Optimisers, Reactant, Enzyme, WAV, Plots, DSP, Statistics, Random, ProgressBars, UnicodePlots, FFTW, MultivariateStats, DelimitedFiles, LinearAlgebra, FastRunningMedian
 
 # Plots.unicodeplots()
 Plots.default(dpi=300, linewidth=0.5, alpha=0.75, size=(1000, 1200))
 
-dev = Flux.gpu
-cpu = Flux.cpu
+dev = Lux.reactant_device()
+cpu = Lux.cpu_device()
 
 include("spectrum.jl")
-include("sigreg.jl")
+# include("sigreg.jl")
 include("log_spectrum.jl")
 
 @info "Setting general parameters..."

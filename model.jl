@@ -1,61 +1,84 @@
 @info "Setting up model..."
 
+rng = Random.default_rng()
+Random.seed!(rng, 0)
+
 n_freqs = 100
 
-encoder_activation = Flux.leakyrelu
-# encoder_activation = Flux.rrelu
+#=
+conv(k) = Lux.Conv((3,), 16=>16, Lux.leakyrelu, dilation=2^k)
 
-m_encoder = Flux.Chain(
-    Flux.Dense(n_freqs => 64),
-    Flux.SkipConnection(
-        Flux.Chain(
-            Flux.Dense(64 => 64, encoder_activation),
-            Flux.Dense(64 => 64, encoder_activation),
-            Flux.Dense(64 => 64, encoder_activation),
-        ), (mx, x) -> mx .+ x),
-    Flux.Dense(64 => 32, encoder_activation),
-    Flux.Dense(32 => 16, encoder_activation),
-    Flux.Dense(16 => 8, encoder_activation),
-    Flux.Dense(8 => 3),
-) |> dev
-
-
-conv(k) = Flux.Conv((3,), 16=>16, Flux.leakyrelu, dilation=2^k)
-
-skipped(m, n) = if m == 1; conv(n - m); else; Flux.Chain(Flux.SkipConnection(skipped(m-1, n), (mx, x) -> 5f-1 .* (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])), conv(n - m)); end
-
+skipped(m, n) = if m == 1; conv(n - m); else; Lux.Chain(Lux.SkipConnection(skipped(m-1, n), (mx, x) -> 5f-1 .* (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])), conv(n - m)); end
+=#
 
 channels = 8
-m_amp = Flux.Chain(
-    Flux.Conv((1, ), 4 => channels),
-    Flux.SkipConnection(Flux.Chain([Flux.Conv((3,), channels => channels, Flux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...), (mx, x) -> (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])),
-    [Flux.Conv((3,), channels => channels, Flux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...,
-    Flux.Conv((1,), channels => 1)
-) |> dev
+m_amp = Lux.Chain(
+    Lux.Conv((1, ), 4 => channels),
+    Lux.SkipConnection(Lux.Chain([Lux.Conv((3,), channels => channels, Lux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...), (mx, x) -> (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])),
+    [Lux.Conv((3,), channels => channels, Lux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...,
+    Lux.Conv((1,), channels => 1)
+)
 
+amp_ps, amp_st = Lux.setup(rng, m_amp) 
+
+offset_test_input = randn(Float32, 48000, 4, 1) 
+m_amp_offset = 48000 - size(m_amp(offset_test_input, amp_ps, amp_st)[1], 1)
 
 #=
-m_amp = Flux.Chain(
-    Flux.Conv((1, ), 4 => 16),
+m_amp = Lux.Chain(
+    Lux.Conv((1, ), 4 => 16),
     skipped(10, 10),
     skipped(10, 10),
-    Flux.Conv((1,), 16 => 1)
+    Lux.Conv((1,), 16 => 1)
 ) |> dev
 =#
 
 # m_amp = NeuralAmpModeler.Wavenet.A1.Standard(4) |> dev
 
-m_amp_offset = 48000 - size(m_amp(dev(randn(Float32, 48000, 4, 1))), 1)
 
 @info "m_amp_offset: $m_amp_offset"
 
+
+encoder_activation = Lux.leakyrelu
+# encoder_activation = Lux.rrelu
+
+m_encoder = Lux.Chain(
+    Lux.Dense(n_freqs => 64),
+    Lux.SkipConnection(
+        Lux.Chain(
+            Lux.Dense(64 => 64, encoder_activation),
+            Lux.Dense(64 => 64, encoder_activation),
+            Lux.Dense(64 => 64, encoder_activation),
+        ), (mx, x) -> mx .+ x),
+    Lux.Dense(64 => 32, encoder_activation),
+    Lux.Dense(32 => 16, encoder_activation),
+    Lux.Dense(16 => 8, encoder_activation),
+    Lux.Dense(8 => 3),
+    # x -> permutedims(repeat(x, 1, 1, 2 * m_amp_offset), (3, 1, 2))
+)
+
+struct Combined{L1, L2} <: Lux.LuxCore.AbstractLuxContainerLayer{(:encoder, :amp)}
+    encoder::L1
+    amp::L2
+end
+
+function(c::Combined)(x, ps, st)
+    @info "log"
+end
+
+m = Combined(m_encoder, m_amp)
+
+ps, st = Lux.setup(rng, m)
+
+ps = ps |> dev
+st = st |> dev
 
 @info "Setting up optimizer..."
 
 lr = 1f-4
 
-opt = Flux.setup(Flux.Adam(lr), [m_encoder, m_amp])
-# opt = Flux.setup(Flux.AdamW(;eta=lr, lambda=0.1), [m_encoder, m_amp])
+# opt = Lux.setup(Optimisers.Adam(lr), [m_encoder, m_amp])
+# opt = Lux.setup(Lux.AdamW(;eta=lr, lambda=0.1), [m_encoder, m_amp])
 
 LS = LogSpectrum.LogSpectrum(DSP.Windows.hann(m_amp_offset), 48000, 20, 10000, n_freqs)
 
@@ -65,5 +88,5 @@ losses = []
 
 @info "Done."
 
-# Flux.adjust!(opt[1], 2f-5)
+# Lux.adjust!(opt[1], 2f-5)
 
