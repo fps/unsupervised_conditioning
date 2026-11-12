@@ -14,6 +14,7 @@ import CUDA, cuDNN, Lux, MLUtils, Optimisers, Reactant, Enzyme, WAV, Plots, DSP,
 Plots.default(dpi=300, linewidth=0.5, alpha=0.75, size=(1000, 1200))
 
 dev = Lux.reactant_device()
+# dev = Lux.cpu_device()
 cpu = Lux.cpu_device()
 
 include("spectrum.jl")

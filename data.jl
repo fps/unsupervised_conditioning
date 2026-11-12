@@ -106,7 +106,7 @@ chunks = (
 
 chunks = map(x -> Float32.(x), chunks)
 
-chunks_dev = chunks |> dev
+# chunks_dev = chunks |> dev
 
 @info "Done."
 

@@ -11,7 +11,7 @@ conv(k) = Lux.Conv((3,), 16=>16, Lux.leakyrelu, dilation=2^k)
 skipped(m, n) = if m == 1; conv(n - m); else; Lux.Chain(Lux.SkipConnection(skipped(m-1, n), (mx, x) -> 5f-1 .* (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])), conv(n - m)); end
 =#
 
-channels = 8
+channels = 16
 m_amp = Lux.Chain(
     Lux.Conv((1, ), 4 => channels),
     Lux.SkipConnection(Lux.Chain([Lux.Conv((3,), channels => channels, Lux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...), (mx, x) -> (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])),
@@ -62,16 +62,22 @@ struct Combined{L1, L2} <: Lux.LuxCore.AbstractLuxContainerLayer{(:encoder, :amp
     amp::L2
 end
 
-function(c::Combined)(x, ps, st)
-    @info "log"
+function(c::Combined)(spec1, spec2, x2, ps, st)
+    encoded1, st_encoder = c.encoder(spec1, ps.encoder, st.encoder)
+    encoded2, st_encoder = c.encoder(spec2, ps.encoder, st.encoder)
+
+    mean_encoded = 5f-1 * (encoded1 .+ encoded2)
+
+    processed, st_amp = c.amp(cat(x2, permutedims(repeat(mean_encoded, 1, 1, 2 * m_amp_offset), (3, 1, 2)), dims=2), ps.amp, st.amp)
+    
+    (encoded1, encoded2, processed), (encoder = st_encoder, amp = st_amp)
 end
 
 m = Combined(m_encoder, m_amp)
 
-ps, st = Lux.setup(rng, m)
+ps, st = Lux.setup(rng, m) |> dev
 
-ps = ps |> dev
-st = st |> dev
+train_state = Lux.Training.TrainState(m, ps, st, Optimisers.Adam(2f-4))
 
 @info "Setting up optimizer..."
 
@@ -85,6 +91,7 @@ LS = LogSpectrum.LogSpectrum(DSP.Windows.hann(m_amp_offset), 48000, 20, 10000, n
 epoch = 1
 
 losses = []
+stats = []
 
 @info "Done."
 
