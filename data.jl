@@ -90,18 +90,18 @@ chunks_validation = zeros(Float32, 1, length(chunk_starts))
 chunks_validation[rand((1+6*length(supervised_control_points)):length(chunk_starts), div(length(chunk_starts), 10))] .= 1
 
 chunks = (
-    chunks_x[:,:,1:(end-1)],
-    chunks_y[:,:,1:(end-1)],
-    chunks_x[:,:,2:end],
-    chunks_y[:,:,2:end],
+    x1 = chunks_x[:,:,1:(end-1)],
+    y1 = chunks_y[:,:,1:(end-1)],
+    x2 = chunks_x[:,:,2:end],
+    y2 = chunks_y[:,:,2:end],
     # chunks_x_fft[:,1:(end-1)],
-    chunks_y_fft[:,1:(end-1)],
+    spec1 = chunks_y_fft[:,1:(end-1)],
     # chunks_x_fft[:,2:end],
-    chunks_y_fft[:,2:end],
-    chunks_supervision[:,1:(end-1)],
-    chunks_supervision[:,2:end],
-    chunks_validation[1:(end-1)],
-    chunks_validation[2:end]
+    spec2 = chunks_y_fft[:,2:end],
+    supervision1 = chunks_supervision[:,1:(end-1)],
+    supervision2 = chunks_supervision[:,2:end],
+    validation1 = chunks_validation[1:(end-1)],
+    validation2 = chunks_validation[2:end]
 )
 
 chunks = map(x -> Float32.(x), chunks)

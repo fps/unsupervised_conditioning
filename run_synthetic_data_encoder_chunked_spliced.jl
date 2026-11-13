@@ -26,9 +26,9 @@ mseloss = Lux.MSELoss()
 
 @info "Setting up loss function..."
 function loss(m, ps, st, data)
-    x1, y1, x2, y2, y1_spec, y2_spec, supervision1, supervision2, validation1, validation2 = data
+    # x1, y1, x2, y2, y1_spec, y2_spec, supervision1, supervision2, validation1, validation2 = data
 
-    out, st = m(y1_spec, y2_spec, x2, ps, st)
+    out, st = m(data.spec1, data.spec2, data.x2, ps, st)
     # out, _ = m(data[5], data[6], data[3], ps, st)
     
     encoded1 = out[1]
@@ -43,14 +43,14 @@ function loss(m, ps, st, data)
     l_limits = Statistics.mean((min.(1f0, max.(-1f0, encoded1)) .- encoded1).^2) + Statistics.mean((min.(1f0, max.(-1f0, encoded2)) .- encoded2).^2)
 
     # l_supervision += 1f2 * Statistics.mean((supervision1[1:1,:] .* encoded1 .- supervision1[2:4, :]).^2)
-    l_supervision += 1f1 * mseloss(supervision1[1:1,:] .* encoded1, supervision1[2:4, :])
+    l_supervision += 1f1 * mseloss(data.supervision1[1:1,:] .* encoded1, data.supervision1[2:4, :])
 
     l_similarity += 1f-1 * mseloss(encoded1, encoded2)
 
-    validation2 = reshape(validation2, 1, 1, batchsize)
+    validation2 = reshape(data.validation2, 1, 1, batchsize)
     
-    l_mse = 1f0 * mseloss((1f0 .- validation2) .* y2[(1+m_amp_offset):end, :, :], (1f0 .- validation2) .* processed)
-    l_validation = 1f0 * mseloss(validation2 .* y2[(1+m_amp_offset):end, :, :], validation2 .* processed)
+    l_mse = 1f0 * mseloss((1f0 .- data.validation2) .* data.y2[(1+m_amp_offset):end, :, :], (1f0 .- data.validation2) .* processed)
+    l_validation = 1f0 * mseloss(data.validation2 .* data.y2[(1+m_amp_offset):end, :, :], data.validation2 .* processed)
     
     (
         l_supervision + l_similarity + l_mse + l_limits,
@@ -101,11 +101,13 @@ while true
         UnicodePlots.lineplot(log10.([stats[n][d] for n in 1:length(stats)]), width=:auto) |> display
     end
 
-    encoded = m_encoder_compiled(chunks[5] |> dev, train_state.parameters.encoder, train_state.states.encoder)[1] |> cpu
+    encoded = m_encoder_compiled(chunks.spec1 |> dev, train_state.parameters.encoder, train_state.states.encoder)[1] |> cpu
     
     for n in 1:3
         UnicodePlots.lineplot(encoded[n,:], width=:auto, ylim=[-1.1, 1.1], xlim=[1, size(encoded, 2)]) |> display
     end
+
+    GC.gc()
     
     epoch += 1
     if epoch >= n_epochs
