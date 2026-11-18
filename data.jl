@@ -40,6 +40,12 @@ chunk_starts = 1:chunk_hop:(length(x)-(chunk_length-1))
 chunks_x = cat([x[(start + m_amp_offset):(start + 3 * m_amp_offset - 1)] for start in chunk_starts]..., dims=3)
 chunks_y = cat([y[(start + m_amp_offset):(start + 3 * m_amp_offset - 1)] for start in chunk_starts]..., dims=3)
 
+#=
+chunks_bass = cat([buffers_amp[bass][(start + m_amp_offset):(start + 3 * m_amp_offset - 1)] for start in chunk_starts]..., dims=3)
+chunks_mid = cat([buffers_amp[mid][(start + m_amp_offset):(start + 3 * m_amp_offset - 1)] for start in chunk_starts]..., dims=3)
+chunks_treble = cat([buffers_amp[treble][(start + m_amp_offset):(start + 3 * m_amp_offset - 1)] for start in chunk_starts]..., dims=3)
+=#
+
 @info "Calculating spectra..."
 
 #=

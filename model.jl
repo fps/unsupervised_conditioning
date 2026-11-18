@@ -1,5 +1,7 @@
 @info "Setting up model..."
 
+include("film.jl")
+
 n_freqs = 100
 
 encoder_activation = Flux.leakyrelu
@@ -25,7 +27,9 @@ conv(k) = Flux.Conv((3,), 16=>16, Flux.leakyrelu, dilation=2^k)
 skipped(m, n) = if m == 1; conv(n - m); else; Flux.Chain(Flux.SkipConnection(skipped(m-1, n), (mx, x) -> 5f-1 .* (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])), conv(n - m)); end
 
 
-channels = 8
+
+
+channels = 16
 m_amp = Flux.Chain(
     Flux.Conv((1, ), 4 => channels),
     Flux.SkipConnection(Flux.Chain([Flux.Conv((3,), channels => channels, Flux.leakyrelu, dilation=2^(k-1)) for k in 1:10 ]...), (mx, x) -> (mx .+ x[(size(x, 1) - size(mx, 1) + 1):end, :, :])),

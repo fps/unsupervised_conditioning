@@ -6,6 +6,7 @@
   <audio preload="auto" loop="true" src="Take1_Audio 1-1_short.wav" id="input"></audio>
 
   <input type="button" value="start" onclick="setup()" disabled id="start">
+  <input type="button" value="stop" onclick="stop()" disabled id="stop">
   <br>
   <input type="range" min="0" max="1" step="0.001" value="1" id="input_gain"> input gain
   <br>
@@ -29,7 +30,7 @@
     function setup() {
         console.log("setup()");
         document.getElementById("start").disabled = true;
-        
+
         if (audioContext != null) {
             console.log("already initialized..");
             return;
@@ -76,8 +77,18 @@
         // element_source.start();
 
         input_audio.play();
+        document.getElementById("stop").disabled = false;
     }
 
+    function stop() {
+        console.log("stop");
+        audioContext.close();
+        audioContext = null;
+        document.getElementById("stop").disabled = true;
+        document.getElementById("start").disabled = false;
+        console.log("what?");
+    }
+    
     var Module = {
         onRuntimeInitialized: function() {
             console.log("initialized");
