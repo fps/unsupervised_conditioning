@@ -4,7 +4,7 @@ include("sigreg.jl")
 
 # epoch = 1
 
-batchsize = 2^5
+batchsize = 2^4
 
 sigreg_test_points = dev(Float32.(collect(range(-5, 5, 17))))
 sigreg_test_points = reshape(sigreg_test_points, 1, 1, 17)
@@ -67,7 +67,7 @@ while true
             
             l_limits = 0f0 * (Flux.mse(min.(1, max.(-1, encoded1)), encoded1) + Flux.mse(min.(1, max.(-1, encoded2)), encoded2))
 
-            l_supervision = 1f1 * Statistics.mean([Flux.mse(supervision1[1:1,:] .* encoded1, supervision1[2:4, :]), Flux.mse(supervision2[1:1,:] .* encoded2, supervision2[2:4, :])])
+            l_supervision = 1f0 * Statistics.mean([Flux.mse(supervision1[1:1,:] .* encoded1, supervision1[2:4, :]), Flux.mse(supervision2[1:1,:] .* encoded2, supervision2[2:4, :])])
 
             l_similarity = 1f-1 * Flux.mse(encoded1, encoded2)
 
@@ -81,7 +81,8 @@ while true
             end
 
             (
-                #= l_supervision, =# 0f0 * l_supervision + l_similarity + l_mse + l_limits + l_sigreg, 
+                # l_supervision,
+                1f0 * l_supervision + l_similarity + l_mse + l_limits + l_sigreg, 
                 l_mse,
                 l_validation,
                 l_limits,

@@ -11,7 +11,10 @@ weights_string(m) = join(["$(Printf.@sprintf "%.25f" w)" for w in m], ", ")
 
 function write_model_weights(filename, m)
     open(filename, "w") do file;
-        section = 0;
+        section = 0; # input
+        print(file, Printf.@sprintf "float x_std = %.25f;\n" x_std)
+        print(file, Printf.@sprintf "float x_mean = %.25f;\n\n" x_mean)
+        
         print(file, "Eigen::Matrix<float, 16, 4> m0;\n")
         print(file, "m0 << $(join(["$(Printf.@sprintf "%.25f" w)" for w in m[1].weight[1,:,:][:]], ", "));\n\n")
 
@@ -40,11 +43,14 @@ function write_model_weights(filename, m)
             print(file, "Eigen::Vector<float, 16> b$(section)_$(layer);\nb$(section)_$(layer) << $(join(["$(Printf.@sprintf "%.25f" w)" for w in chain[layer].bias[:]], ", "));\n\n");
         end;
 
-        section = 3;
+        section = 3; # output
         print(file, "Eigen::Matrix<float, 1, 16> m3;\n")
         print(file, "m3 << $(join(["$(Printf.@sprintf "%.25f" w)" for w in m[end].weight[1,:,:][:]], ", "));\n\n")
 
         print(file, "Eigen::Vector<float, 1> b3;\n")
         print(file, "b3 << $(join(["$(Printf.@sprintf "%.25f" w)" for w in m[end].bias[:]], ", "));\n\n")
+
+        print(file, Printf.@sprintf "float y_std = %.25f;\n" y_std)
+        print(file, Printf.@sprintf "float y_mean = %.25f;\n" y_mean)
     end
 end

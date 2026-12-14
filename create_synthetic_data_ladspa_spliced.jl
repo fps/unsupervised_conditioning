@@ -31,7 +31,7 @@ controls_mid = zeros(Float32, length(input))
 controls_treble = zeros(Float32, length(input))
 
 controls_bass[1:size(supervised_controls, 2)] .= (supervised_controls[1,:] .+ 1) ./ 2
-controls_mid[1:size(supervised_controls, 2)] .= (supervised_controls[2,:] .+ 1) ./ 2
+controls_mid[1:size(supervised_controls, 2)] .= (supervised_controls[2,:] .+ 1) ./ 2 
 controls_treble[1:size(supervised_controls, 2)] .= (supervised_controls[3,:] .+ 1) ./ 2
 
 @info "Setting up unsupervised controls..."
@@ -53,12 +53,18 @@ f3 = 23 / t[end]
 p3 = 0
 
 controls_bass[unsupervised_indices] .= 0.5 .+ 0.5 .* sin.((2 * pi * f1) .* t .+ p1) 
-controls_treble[unsupervised_indices] .= 0.5 .+ 0.5 .* sin.((2 * pi * f2) .* t .+ p2) 
-controls_mid[unsupervised_indices] .= 0.5 .+ 0.5 .* sin.((2 * pi * f3) .* t .+ p3) 
+controls_mid[unsupervised_indices] .= 0.5 .+ 0.5 .* sin.((2 * pi * f2) .* t .+ p2) 
+controls_treble[unsupervised_indices] .= 0.5 .+ 0.5 .* sin.((2 * pi * f3) .* t .+ p3) 
+
+controls_bass .*= 0.1
+
+controls_mid .*= 0.1
+controls_mid .+= 0.9
 
 @info "Creating sound..."
 
 use_ladspa = false
+use_ladspa = true
 
 if use_ladspa
     @info "Creating plugin instances..."
@@ -86,10 +92,10 @@ if use_ladspa
     @info "Setting up common controls..."
 
     buffers_amp[gain] .= 0.9
-    buffers_amp[tonestack] .= 3
+    buffers_amp[tonestack] .= 0
     buffers_amp[lowcut] .= 0
 
-    buffers_amp[bass] = controls_amp
+    buffers_amp[bass] = controls_bass
     buffers_amp[treble] = controls_treble
     buffers_amp[mid] = controls_mid
 

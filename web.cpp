@@ -19,9 +19,20 @@ typedef anna::op::additive_shortcut<float, anna::op::conv1d<float, 1, 1, 3, 1200
 // TestNet *net = nullptr;
 Net *net = nullptr;
 
+float x_std_;
+float x_mean_;
+float y_std_;
+float y_mean_;
+
 void prepare_net()
 {
 #include "model_weights.cpp"
+
+  x_std_ = x_std;
+  x_mean_ = x_mean;
+  y_std_ = y_std;
+  y_mean_ = y_mean;
+  
   if (net != nullptr) {
     delete net;
   }
@@ -120,7 +131,9 @@ emscripten::val process_net(const emscripten::val &input, float bass, float mid,
   Eigen::Matrix<float, 4, 1024> minput;
 
   for (int col = 0; col < 1024; ++col) {
-    minput(0, col) = (input_v[col] - 0.00007566602) / 0.056112118f;
+    // minput(0, col) = (input_v[col] - 0.00007566602) / 0.056112118f;
+    minput(0, col) = (input_v[col] - x_mean_) / x_std_;    
+    // minput(0, col) = input_v[col];
     
     minput(1, col) = bass;
     minput(2, col) = mid;
@@ -132,8 +145,9 @@ emscripten::val process_net(const emscripten::val &input, float bass, float mid,
   emscripten::val output_js = emscripten::val::array();
 
   for (int index = 0; index < 1024; ++index) {
-    output_js.call<void>("push", /* 0.1 * */ ((net->end().m_input(0, index) * 0.048887003f) + -0.000000053953258f) /* + input_v[index] */);
-    // output_js.call<void>("push", input_v[index]);
+    output_js.call<void>("push", /* 0.1 * */ ((net->end().m_input(0, index) * y_std_) + y_mean_) /* + input_v[index] */);
+    // output_js.call<void>("push", /* 0.1 * */ ((net->end().m_input(0, index) * 0.048887003f) + -0.000000053953258f) /* + input_v[index] */);    
+    // output_js.call<void>("push", net->end().m_input(0, index));
   }
   
   return output_js;

@@ -1,0 +1,6 @@
+include("init.jl")
+include("model.jl")
+include("setup_supervised_controls.jl")
+include("create_synthetic_data_ladspa_spliced.jl")
+include("data.jl")
+include("run_synthetic_data_encoder_chunked_spliced.jl")

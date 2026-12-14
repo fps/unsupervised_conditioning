@@ -37,6 +37,7 @@ chunk_hop = 6 * m_amp_offset
 chunk_length = 6 * m_amp_offset
 chunk_starts = 1:chunk_hop:(length(x)-(chunk_length-1))
 
+# TODO: Why NO USE FULL chunk_length here? Because second half is noise!!
 chunks_x = cat([x[(start + m_amp_offset):(start + 3 * m_amp_offset - 1)] for start in chunk_starts]..., dims=3)
 chunks_y = cat([y[(start + m_amp_offset):(start + 3 * m_amp_offset - 1)] for start in chunk_starts]..., dims=3)
 
@@ -60,8 +61,6 @@ chunks_y_fft_raw = abs.(cat([LS(y[(start + 5 * m_amp_offset):(start + 6 * m_amp_
 chunks_y_fft = chunks_y_fft_raw .- Statistics.mean(chunks_y_fft_raw)
 chunks_y_fft ./= Statistics.std(chunks_y_fft)
 # chunks_y_fft = FastRunningMedian.running_median(chunks_y_fft', 9)'
-
-
 # =#
 
 # STAHP
@@ -82,14 +81,25 @@ chunks_y_fft ./= Statistics.std(chunks_y_fft)
 chunks_supervision = zeros(Float32, 4, length(chunk_starts))
 
 # Each supervised episode is 12 m_amp_offsets long, but before that there is a 24 m_amp_offsets long ramp towards the
-# supervised episode. In total that are 36 m_amp_offsets and since one chunk is 6 m_am_offsets long the
-# index math below should check out. 
-for n in 1:length(supervised_control_points)
+# supervised episode. In total that are 36 m_amp_offsets and since one chunk is 6 * m_am_offset long the
+# index math below should check out.
+
+#=
+for n in 1:size(extended_supervised_control_points, 2)
     chunks_supervision[1, (6*(n-1)) .+ (5:6)] .= 1
-    chunks_supervision[2:4, (6*(n-1)) + 5] = supervised_control_points[n]
+    chunks_supervision[2:4, (6*(n-1)) + 5] .= extended_supervised_control_points[:,n]
+    chunks_supervision[2:4, (6*(n-1)) + 6] .= extended_supervised_control_points[:,n]
+end
+=#
+
+for n in 1:length(supervised_control_points)
+    # chunks_supervision[1, (6*(n-1)) .+ (5:6)] .= 1
+    chunks_supervision[1, (6*(n-1)) + 6] = 1
+    # chunks_supervision[2:4, (6*(n-1)) + 5] = supervised_control_points[n]
     chunks_supervision[2:4, (6*(n-1)) + 6] = supervised_control_points[n]
 end
 
+chunks_supervision_check_bass = cat([controls_bass[(start + m_amp_offset):(start + 3 * m_amp_offset - 1), :] for start in chunk_starts]..., dims=3)
 
 @info "Setting up validation set..."
 chunks_validation = zeros(Float32, 1, length(chunk_starts))
