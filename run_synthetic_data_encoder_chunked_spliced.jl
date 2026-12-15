@@ -59,17 +59,17 @@ while true
 
             encoded_projected = sigreg_directions * encoded1
             target_projected = sigreg_directions * sigreg_target_points
-            
-            l_sigreg = 1f2 * Flux.mse(SIGReg.sample_characteristic_function(target_projected, sigreg_test_points, dims=2), SIGReg.sample_characteristic_function(encoded_projected, sigreg_test_points, dims=2))
-            
+
+            l_sigreg = 0
             l_mse = 0
             l_validation = 0
-            
+
             l_limits = 0f0 * (Flux.mse(min.(1, max.(-1, encoded1)), encoded1) + Flux.mse(min.(1, max.(-1, encoded2)), encoded2))
 
             l_supervision = 1f0 * Statistics.mean([Flux.mse(supervision1[1:1,:] .* encoded1, supervision1[2:4, :]), Flux.mse(supervision2[1:1,:] .* encoded2, supervision2[2:4, :])])
 
-            l_similarity = 1f-1 * Flux.mse(encoded1, encoded2)
+            l_similarity = 0
+            l_similarity = 1f0 * Flux.mse(encoded1, encoded2)
 
             validation2 = reshape(validation2, 1, 1, batchsize)
             
@@ -78,6 +78,7 @@ while true
                 processed = m_amp(cat(x2, permutedims(repeat(mean_encoded, 1, 1, size(x2, 1)), (3, 1, 2)), dims=2)[:,:,:])
                 l_mse = 1f0 * Flux.mse((1 .- validation2) .* y2[(1+m_amp_offset):end, :, :], (1 .- validation2) .* processed)
                 l_validation = 1f0 * Flux.mse(validation2 .* y2[(1+m_amp_offset):end, :, :], validation2 .* processed)
+                l_sigreg = 1f2 * Flux.mse(SIGReg.sample_characteristic_function(target_projected, sigreg_test_points, dims=2), SIGReg.sample_characteristic_function(encoded_projected, sigreg_test_points, dims=2))
             end
 
             (

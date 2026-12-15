@@ -80,6 +80,7 @@ if use_ladspa
     gain = port_index("gain")
     tonestack = port_index("tonestack")
     lowcut = port_index("lowcut")
+    bright = port_index("bright")
 
     bass = port_index("bass")
     mid = port_index("mid")
@@ -92,8 +93,9 @@ if use_ladspa
     @info "Setting up common controls..."
 
     buffers_amp[gain] .= 0.9
-    buffers_amp[tonestack] .= 0
+    buffers_amp[tonestack] .= 5
     buffers_amp[lowcut] .= 0
+    buffers_amp[bright] .= 1
 
     buffers_amp[bass] = controls_bass
     buffers_amp[treble] = controls_treble
